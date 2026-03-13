@@ -1,0 +1,30 @@
+@{
+    ViewBag.Title = "JSON Formatter & Validator";
+}
+
+<h2>@ViewBag.Title</h2>
+
+<form method="post" asp-controller="Json" asp-action="Process">
+    <div style="display:flex; gap:20px;">
+        <div style="flex:1;">
+            <label>Input JSON (Incorrect)</label><br />
+            <textarea name="Json" style="width:100%; height:300px;">@Context.Request.Form["Json"]</textarea>
+        </div>
+
+        <div style="flex:1;">
+            <label>Formatted JSON (Correct)</label><br />
+            <textarea readonly style="width:100%; height:300px;">@ViewBag.FormattedJson</textarea>
+        </div>
+    </div>
+    <br />
+    <button type="submit">Process JSON</button>
+</form>
+
+@if (ViewBag.Error != null)
+{
+    <p style="color:red;">@ViewBag.Error</p>
+}
+@if (ViewBag.Message != null)
+{
+    <p style="color:green;">@ViewBag.Message</p>
+}

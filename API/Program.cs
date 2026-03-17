@@ -1,12 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using API.Models;
+using API.Repositories;
+using API.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
-        policy.WithOrigins("http://localhost:5173") // your Vue frontend
+        policy.WithOrigins("http://localhost:5173", "http://localhost:5174") // your Vue frontend
               .AllowAnyHeader()
               .AllowAnyMethod();
     });
@@ -19,7 +21,9 @@ builder.Services.AddSwaggerGen();
 // In-memory database (optional, for testing)
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseInMemoryDatabase("JsonDb"));
-
+builder.Services.AddScoped<IStringifyRecordRepository, StringifyRecordRepository>();
+builder.Services.AddScoped<StringifyService>();
+builder.Services.AddScoped<IUserRepository, UserRepository>();
 var app = builder.Build();
 
 // Enable Swagger in development only (optional, but recommended)

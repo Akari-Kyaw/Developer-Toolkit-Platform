@@ -23,7 +23,10 @@
       <div class="editor-panel">
         <div class="panel-header">
           <span>Output</span>
-          <button v-if="output" @click="copyOutput" class="btn-copy">Copy</button>
+          <div class="copy-actions" v-if="output">
+            <span v-if="copyStatus" class="copy-status">{{ copyStatus }}</span>
+            <button @click="copyOutput" class="btn-copy">Copy</button>
+          </div>
         </div>
         <div class="output-area" :class="{ 'has-error': error }">
           <pre v-if="output" style="color: black;">{{ output }}</pre>
@@ -88,6 +91,7 @@ const errorPosition = ref(null)
 const stats = ref(null)
 const isValid = ref(false)
 const activeAction = ref('')
+const copyStatus = ref('')
 
 const options = reactive({
   indentSize: 2,
@@ -110,9 +114,31 @@ const clearAll = () => {
 }
 
 const copyOutput = async () => {
-  if (output.value) {
-    await navigator.clipboard.writeText(output.value)
+  if (!output.value) return
+
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(output.value)
+    } else {
+      const textArea = document.createElement('textarea')
+      textArea.value = output.value
+      textArea.style.position = 'fixed'
+      textArea.style.opacity = '0'
+      document.body.appendChild(textArea)
+      textArea.focus()
+      textArea.select()
+      document.execCommand('copy')
+      document.body.removeChild(textArea)
+    }
+
+    copyStatus.value = 'Copied'
+  } catch {
+    copyStatus.value = 'Copy failed'
   }
+
+  setTimeout(() => {
+    copyStatus.value = ''
+  }, 1500)
 }
 
 const formatJson = async () => {
@@ -162,20 +188,26 @@ const formatSize = (bytes) => {
 <style scoped>
 
 .json-formatter {
- width: 1200px;
- height: 70vh;
+  width: 100%;
+  max-width: 1700px;
+  min-height: 80%;
   margin: 0 auto;
   padding: 20px;
   background: #ffffff; /* Set background to white */
-  border-radius: 8px; /* optional, makes it look nicer */
+  border-radius: 16px; /* optional, makes it look nicer */
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); /* optional */
+  align-items: center;
+  margin: auto;
 }
 
 /* Make the editor panels stack vertically */
 .editor-container {
   display: grid;
-  grid-template-columns: 1fr 1fr; /* two columns */
-  gap: 15px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  width: 100%;
+  max-width: 1700px;
+  margin: 0 auto 24px;
   margin-bottom: 15px;
 }
 
@@ -217,15 +249,20 @@ const formatSize = (bytes) => {
 
 .editor-container {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 15px;
-  margin-bottom: 15px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  width: 100%;
+  max-width: 1700px;
+  min-height: 100%;
+  margin: 0 auto 24px;
 }
 
 .editor-panel {
   display: flex;
   flex-direction: column;
   color: black;
+  justify-content: center;
+  
 }
 
 .panel-header {
@@ -241,7 +278,7 @@ const formatSize = (bytes) => {
 
 .json-input {
   flex: 1;
-  min-height: 300px;
+  min-height: 460px;
   padding: 12px;
   border: 1px solid #ddd;
   border-top: none;
@@ -253,7 +290,7 @@ const formatSize = (bytes) => {
 
 .output-area {
   flex: 1;
-  min-height: 300px;
+  min-height: 460px;
   padding: 12px;
   border: 1px solid #ddd;
   border-radius: 6px;
@@ -311,10 +348,21 @@ const formatSize = (bytes) => {
   font-size: 12px;
 }
 
+.copy-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.copy-status {
+  font-size: 12px;
+  color: #dfe9f3;
+}
+
 .btn-clear:hover, .btn-copy:hover {
   background: #2980b9;
 }
-
+  
 .actions-bar {
   display: flex;
   gap: 10px;
@@ -324,16 +372,20 @@ const formatSize = (bytes) => {
 
 .btn-action {
   padding: 10px 20px;
-  background: #021d24;
+  background: #09a7ce5b;
   border: 1px solid #bdc3c7;
-  border-radius: 6px;
+  border-radius: 12px;
   cursor: pointer;
   font-size: 14px;
   transition: all 0.2s;
+  color: black;
+  display: flex;
+  align-items: center;
+  margin:auto;
 }
 
 .btn-action:hover {
-  background: #d5dbdb;
+  background: #07a0c0;
 }
 
 .btn-action.active {

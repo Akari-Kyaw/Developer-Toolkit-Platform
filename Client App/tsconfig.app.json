@@ -3,8 +3,16 @@
   "include": ["env.d.ts", "src/**/*.d.ts", "src/**/*", "src/**/*.vue"],
   "exclude": ["src/**/__tests__/*"],
   "compilerOptions": {
+    "composite": true,
+
     // Extra safety for array and object lookups, but may have false positives.
     "noUncheckedIndexedAccess": true,
+
+    // Emit declarations to a temp folder so build mode can type-check project references.
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "noEmit": false,
+    "outDir": "./node_modules/.tmp/tsconfig.app",
 
     // Path mapping for cleaner imports.
     "paths": {

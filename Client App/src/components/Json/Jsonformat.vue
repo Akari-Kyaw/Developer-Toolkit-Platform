@@ -1,79 +1,96 @@
 <template>
-  <div class="json-formatter">
-    <div class="header">
-      <h1>JSON Formatter & Validator</h1>
+  <div class="w-full max-w-425 min-h-[80%] mx-auto p-5 bg-white rounded-2xl shadow-sm">
+    <div class="mb-5 text-center">
+      <h1 class="text-3xl text-slate-800 mb-5">JSON Formatter & Validator</h1>
      
     </div>
 
 
-    <div class="editor-container">
-      <div class="editor-panel">
-        <div class="panel-header">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-425 mx-auto mb-4">
+      <div class="flex flex-col justify-center text-black">
+        <div class="flex items-center justify-between px-3 py-2 bg-slate-800 text-white rounded-t-md font-medium">
           <span>Input JSON</span>
-          <button @click="clearAll" class="btn-clear">Clear</button>
+          <button
+            @click="clearAll"
+            class="px-3 py-1 bg-sky-500 text-white border-none rounded cursor-pointer text-xs hover:bg-sky-600"
+          >
+            Clear
+          </button>
         </div>
         <textarea
           v-model="input"
-          class="json-input"
+          class="flex-1 min-h-115 p-3 border border-slate-300 border-t-0 rounded-b-md font-mono text-sm resize-y"
           placeholder="Paste your JSON here..."
           @input="onInputChange"
         ></textarea>
       </div>
 
-      <div class="editor-panel">
-        <div class="panel-header">
+      <div class="flex flex-col justify-center text-black">
+        <div class="flex items-center justify-between px-3 py-2 bg-slate-800 text-white rounded-t-md font-medium">
           <span>Output</span>
-          <div class="copy-actions" v-if="output">
-            <span v-if="copyStatus" class="copy-status">{{ copyStatus }}</span>
-            <button @click="copyOutput" class="btn-copy">Copy</button>
+          <div class="flex items-center gap-2" v-if="output">
+            <span v-if="copyStatus" class="text-xs text-slate-100">{{ copyStatus }}</span>
+            <button
+              @click="copyOutput"
+              class="px-3 py-1 bg-sky-500 text-white border-none rounded cursor-pointer text-xs hover:bg-sky-600"
+            >
+              Copy
+            </button>
           </div>
         </div>
-        <div class="output-area" :class="{ 'has-error': error }">
-          <pre v-if="output" style="color: black;">{{ output }}</pre>
-          <div v-else-if="error" class="error-message">
-            <span class="error-icon">✕</span>
-            <div class="error-details">
+        <div
+          class="flex-1 min-h-115 p-3 border border-slate-300 rounded-md overflow-auto"
+          :class="error ? 'bg-red-50' : 'bg-slate-50'"
+        >
+          <pre v-if="output" class="m-0 font-mono text-sm whitespace-pre-wrap wrap-break-word text-black">{{ output }}</pre>
+          <div v-else-if="error" class="flex items-start gap-2.5 text-red-600">
+            <span class="text-lg font-bold">✕</span>
+            <div class="flex flex-col gap-1">
               <strong>Error:</strong> {{ error }}
-              <span v-if="errorLine" class="error-location">
+              <span v-if="errorLine" class="text-xs text-slate-500">
                 (Line {{ errorLine }}, Position {{ errorPosition }})
               </span>
             </div>
           </div>
-          <div v-else class="placeholder">Output will appear here...</div>
+          <div v-else class="text-slate-500 italic">Output will appear here...</div>
         </div>
       </div>
     </div>
 
-    <div class="actions-bar">
-      <button @click="formatJson" class="btn-action" :class="{ active: activeAction === 'format' }">
+    <div class="flex gap-2.5 mb-4 flex-wrap">
+      <button
+        @click="formatJson"
+        class="px-5 py-2.5 border border-slate-300 rounded-xl cursor-pointer text-sm transition-all text-black flex items-center mx-auto"
+        :class="activeAction === 'format' ? 'bg-sky-500 text-white border-sky-500' : 'bg-cyan-100 hover:bg-cyan-500/80'"
+      >
         Process
       </button>
     </div>
 
-    <div v-if="stats" class="stats-bar">
-      <div class="stat-item" v-if="stats.elementCount !== undefined">
-        <span class="stat-label">Elements:</span>
-        <span class="stat-value">{{ stats.elementCount }}</span>
+    <div v-if="stats" class="flex gap-5 p-3 bg-green-50 rounded-md mb-4 flex-wrap">
+      <div class="flex gap-1.5" v-if="stats.elementCount !== undefined">
+        <span class="text-slate-500">Elements:</span>
+        <span class="font-semibold text-green-700">{{ stats.elementCount }}</span>
       </div>
-      <div class="stat-item" v-if="stats.size !== undefined">
-        <span class="stat-label">Original Size:</span>
-        <span class="stat-value">{{ formatSize(stats.size) }}</span>
+      <div class="flex gap-1.5" v-if="stats.size !== undefined">
+        <span class="text-slate-500">Original Size:</span>
+        <span class="font-semibold text-green-700">{{ formatSize(stats.size) }}</span>
       </div>
-      <div class="stat-item" v-if="stats.formattedSize !== undefined">
-        <span class="stat-label">Formatted Size:</span>
-        <span class="stat-value">{{ formatSize(stats.formattedSize) }}</span>
+      <div class="flex gap-1.5" v-if="stats.formattedSize !== undefined">
+        <span class="text-slate-500">Formatted Size:</span>
+        <span class="font-semibold text-green-700">{{ formatSize(stats.formattedSize) }}</span>
       </div>
-      <div class="stat-item" v-if="stats.minifiedSize !== undefined">
-        <span class="stat-label">Minified Size:</span>
-        <span class="stat-value">{{ formatSize(stats.minifiedSize) }}</span>
+      <div class="flex gap-1.5" v-if="stats.minifiedSize !== undefined">
+        <span class="text-slate-500">Minified Size:</span>
+        <span class="font-semibold text-green-700">{{ formatSize(stats.minifiedSize) }}</span>
       </div>
-      <div class="stat-item" v-if="stats.savings !== undefined">
-        <span class="stat-label">Savings:</span>
-        <span class="stat-value">{{ formatSize(stats.savings) }} ({{ stats.savingsPercent }}%)</span>
+      <div class="flex gap-1.5" v-if="stats.savings !== undefined">
+        <span class="text-slate-500">Savings:</span>
+        <span class="font-semibold text-green-700">{{ formatSize(stats.savings) }} ({{ stats.savingsPercent }}%)</span>
       </div>
     </div>
 
-    <div v-if="isValid" class="valid-badge">
+    <div v-if="isValid" class="inline-block px-4 py-2 bg-green-500 text-white rounded-full font-medium">
       ✓ Valid JSON
     </div>
   </div>
@@ -184,252 +201,3 @@ const formatSize = (bytes) => {
   return (bytes / (1024 * 1024)).toFixed(2) + ' MB'
 }
 </script>
-
-<style scoped>
-
-.json-formatter {
-  width: 100%;
-  max-width: 1700px;
-  min-height: 80%;
-  margin: 0 auto;
-  padding: 20px;
-  background: #ffffff; /* Set background to white */
-  border-radius: 16px; /* optional, makes it look nicer */
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); /* optional */
-  align-items: center;
-  margin: auto;
-}
-
-/* Make the editor panels stack vertically */
-.editor-container {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-  width: 100%;
-  max-width: 1700px;
-  margin: 0 auto 24px;
-  margin-bottom: 15px;
-}
-
-.header {
-  text-align: center;
-  margin-bottom: 20px;
-}
-
-.header h1 {
-  font-size: 2rem;
-  color: #333;
-  margin-bottom: 8px;
-}
-
-.header p {
-  color: #666;
-}
-
-.options-bar {
-  display: flex;
-  gap: 20px;
-  margin-bottom: 15px;
-  padding: 10px;
-  background: #f5f5f5;
-  border-radius: 6px;
-}
-
-.option-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.option-group select {
-  padding: 4px 8px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-}
-
-.editor-container {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-  width: 100%;
-  max-width: 1700px;
-  min-height: 100%;
-  margin: 0 auto 24px;
-}
-
-.editor-panel {
-  display: flex;
-  flex-direction: column;
-  color: black;
-  justify-content: center;
-  
-}
-
-.panel-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 8px 12px;
-  background: #2c3e50;
-  color: white;
-  border-radius: 6px 6px 0 0;
-  font-weight: 500;
-}
-
-.json-input {
-  flex: 1;
-  min-height: 460px;
-  padding: 12px;
-  border: 1px solid #ddd;
-  border-top: none;
-  border-radius: 0 0 6px 6px;
-  font-family: 'Consolas', 'Monaco', monospace;
-  font-size: 14px;
-  resize: vertical;
-}
-
-.output-area {
-  flex: 1;
-  min-height: 460px;
-  padding: 12px;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  background: #fafafa;
-  overflow: auto;
-}
-
-.output-area.has-error {
-  background: #fff5f5;
-}
-
-.output-area pre {
-  margin: 0;
-  font-family: 'Consolas', 'Monaco', monospace;
-  font-size: 14px;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.error-message {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  color: #e74c3c;
-}
-
-.error-icon {
-  font-size: 18px;
-  font-weight: bold;
-}
-
-.error-details {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.error-location {
-  font-size: 12px;
-  color: #999;
-}
-
-.placeholder {
-  color: #999;
-  font-style: italic;
-}
-
-.btn-clear, .btn-copy {
-  padding: 4px 12px;
-  background: #3498db;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 12px;
-}
-
-.copy-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.copy-status {
-  font-size: 12px;
-  color: #dfe9f3;
-}
-
-.btn-clear:hover, .btn-copy:hover {
-  background: #2980b9;
-}
-  
-.actions-bar {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 15px;
-  flex-wrap: wrap;
-}
-
-.btn-action {
-  padding: 10px 20px;
-  background: #09a7ce5b;
-  border: 1px solid #bdc3c7;
-  border-radius: 12px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: all 0.2s;
-  color: black;
-  display: flex;
-  align-items: center;
-  margin:auto;
-}
-
-.btn-action:hover {
-  background: #07a0c0;
-}
-
-.btn-action.active {
-  background: #3498db;
-  color: white;
-  border-color: #3498db;
-}
-
-.stats-bar {
-  display: flex;
-  gap: 20px;
-  padding: 12px;
-  background: #e8f5e9;
-  border-radius: 6px;
-  margin-bottom: 15px;
-  flex-wrap: wrap;
-}
-
-.stat-item {
-  display: flex;
-  gap: 6px;
-}
-
-.stat-label {
-  color: #666;
-}
-
-.stat-value {
-  font-weight: 600;
-  color: #2e7d32;
-}
-
-.valid-badge {
-  display: inline-block;
-  padding: 8px 16px;
-  background: #4caf50;
-  color: white;
-  border-radius: 20px;
-  font-weight: 500;
-}
-
-@media (max-width: 768px) {
-  .editor-container {
-    grid-template-columns: 1fr;
-  }
-}
-</style>

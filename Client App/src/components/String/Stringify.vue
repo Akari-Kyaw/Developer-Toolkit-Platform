@@ -1,40 +1,52 @@
 <template>
-  <div class="app">
+  <div class="w-full max-w-420 min-h-[50%] mx-auto p-5 bg-white rounded-2xl shadow-sm font-sans items-center">
 
-    <div class="header">
-      <h1>JSON to String Converter</h1>
+    <div class="text-center mb-5">
+      <h1 class="text-3xl text-slate-800 font-semibold">JSON to String Converter</h1>
     </div>
 
-    <div class="container">
+    <div class="flex flex-col gap-5 md:flex-row mt-5">
 
       <!-- Input -->
-      <div class="panel">
-        <div class="panel-header">
+      <div class="flex-1 bg-white rounded-lg border border-slate-300 overflow-hidden">
+        <div class="flex items-center justify-between bg-slate-800 text-white p-2.5">
           <span>Input (JSON)</span>
-          <button @click="clearAll">Clear</button>
+          <button
+            @click="clearAll"
+            class="rounded bg-slate-700 px-3 py-1 text-sm transition hover:bg-slate-600"
+          >
+            Clear
+          </button>
         </div>
 
         <textarea
           v-model="input"
           placeholder='Paste JSON here...'
+          class="h-75 w-full resize-y border-none p-2.5 font-mono text-black outline-none"
         ></textarea>
       </div>
 
       <!-- Output -->
-      <div class="panel">
-        <div class="panel-header">
+      <div class="flex-1 bg-white rounded-lg border border-slate-300 overflow-hidden">
+        <div class="flex items-center justify-between bg-slate-800 text-white p-2.5">
           <span>Output (String)</span>
-          <button v-if="output" @click="copyJson">Copy</button>
+          <button
+            v-if="output"
+            @click="copyJson"
+            class="rounded bg-slate-700 px-3 py-1 text-sm transition hover:bg-slate-600"
+          >
+            Copy
+          </button>
         </div>
 
-        <div class="output">
-          <pre v-if="output">{{ output }}</pre>
+        <div class="min-h-75 p-2.5 text-black">
+          <pre v-if="output" class="whitespace-pre-wrap">{{ output }}</pre>
 
          
-          <div v-else-if="error" class="error">{{ error }}</div>
+          <div v-else-if="error" class="text-red-600">{{ error }}</div>
 
           <!-- Placeholder -->
-          <div v-else class="placeholder">
+          <div v-else class="text-slate-500">
             Escaped string will appear here...
           </div>
         </div>
@@ -84,77 +96,3 @@ const copyJson = async () => {
   await navigator.clipboard.writeText(output.value)
 }
 </script>
-
-<style scoped>
-.app {
-   width: 100%;
-  max-width: 1700px;
-  min-height: 80%;
-  margin: 0 auto;
-  padding: 20px;
-  background: #ffffff; /* Set background to white */
-  border-radius: 16px; /* optional, makes it look nicer */
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); /* optional */
-  align-items: center;
-  margin: auto;
-  font-family: 'Arial', sans-serif;
-}
-
-.header {
-  text-align: center;
-  margin-bottom: 20px;
-}
-.header h1 {
-  font-size: 2rem;
-  color: #333;
-}
-
-.container {
-  display: flex;
-  gap: 20px;
-}
-
-.panel {
-  flex: 1;
-  background: white;
-  border-radius: 8px;
-  border: 1px solid #ddd;
-  overflow: hidden;
-}
-
-.panel-header {
-  display: flex;
-  justify-content: space-between;
-  background: #2c3e50;
-  color: white;
-  padding: 10px;
-}
-
-textarea {
-  width: 100%;
-  height: 300px;
-  border: none;
-  padding: 10px;
-  font-family: monospace;
-color:black;
-}
-
-.output {
-  padding: 10px;
-  min-height: 300px;
-color:black;
-
-}
-
-pre {
-  white-space: pre-wrap;
-}
-
-.error {
-  color: red;
-}
-
-.placeholder {
-  color: #888;
-}
-</style>

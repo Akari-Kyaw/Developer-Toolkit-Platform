@@ -30,6 +30,11 @@ const handleLogout = () => {
       class="px-3 py-2 rounded w-full hover:bg-slate-600"
       >Markdown</router-link
     >
+     <router-link
+      to="/different-checker"
+      class="px-3 py-2 rounded w-full hover:bg-slate-600"
+      >Different Checker</router-link
+    >
     <button
       type="button"
       @click="handleLogout"

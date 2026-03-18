@@ -10,6 +10,8 @@ namespace API.Models
 
         public DbSet<JsonRecord> JsonRecords { get; set; }
         public DbSet<StringifyRecord> StringifyRecords { get; set; }    
+        public DbSet<DifferentCheckerRecord> DifferentCheckerRecords { get; set; }
+        public DbSet<MarkdownRecord> MarkdownRecords { get; set; }
         public DbSet<User> Users { get; set; }
     }
 }

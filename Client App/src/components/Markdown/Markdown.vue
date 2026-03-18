@@ -1,43 +1,53 @@
 <template>
-  <div class="markdown-app">
+  <div class="w-full max-w-425 min-h-[80%] mx-auto p-5 bg-white rounded-2xl shadow-sm font-sans">
 
     <!-- Header -->
-    <div class="header">
-      <h1>Markdown To HTML</h1>
+    <div class="text-center mb-5">
+      <h1 class="text-3xl text-slate-800">Markdown To HTML</h1>
     </div>
 
     <!-- Editor + Output -->
-    <div class="editor-container">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
 
       <!-- Input Panel -->
-      <div class="editor-panel">
-        <div class="panel-header">
+      <div class="flex flex-col">
+        <div class="flex justify-between items-center px-3 py-2 bg-slate-800 text-white font-medium rounded-t-md">
           <span>Input Markdown</span>
-          <button @click="clearAll" class="btn-clear">Clear</button>
+          <button
+            @click="clearAll"
+            class="bg-red-500 border-none px-2 py-1 cursor-pointer text-white rounded text-sm hover:bg-red-600"
+          >
+            Clear
+          </button>
         </div>
 
         <textarea
           v-model="input"
-          class="markdown-input"
+          class="flex-1 min-h-100 p-3 border border-slate-300 border-t-0 rounded-b-md font-mono text-sm resize-y text-black"
           placeholder="Type Markdown here..."
         ></textarea>
       </div>
 
       <!-- Output Panel -->
-      <div class="editor-panel">
-        <div class="panel-header">
+      <div class="flex flex-col">
+        <div class="flex justify-between items-center px-3 py-2 bg-slate-800 text-white font-medium rounded-t-md">
           <span>HTML Output</span>
 
-          <div class="copy-actions" v-if="output">
-            <span v-if="copyStatus" class="copy-status">{{ copyStatus }}</span>
-            <button @click="copyMarkdown" class="btn-copy">Copy</button>
+          <div class="flex items-center gap-2" v-if="output">
+            <span v-if="copyStatus" class="text-xs text-slate-100">{{ copyStatus }}</span>
+            <button
+              @click="copyMarkdown"
+              class="bg-green-500 border-none px-2 py-1 cursor-pointer text-white rounded text-sm hover:bg-green-600"
+            >
+              Copy
+            </button>
           </div>
         </div>
 
-        <div class="output-area">
-          <pre v-if="output" class="html-content">{{ output }}</pre>
+        <div class="flex-1 min-h-100 p-3 border border-slate-300 rounded-md bg-slate-50 overflow-y-auto">
+          <pre v-if="output" class="m-0 whitespace-pre-wrap wrap-break-word text-slate-900 font-mono">{{ output }}</pre>
 
-          <div v-else class="placeholder">
+          <div v-else class="text-slate-500 italic">
             HTML output will appear here...
           </div>
         </div>
@@ -45,15 +55,59 @@
 
     </div>
 
-    <div v-if="output" class="preview-wrapper">
-      <div class="preview-header">Rendered Preview</div>
-      <div class="preview-content" v-html="output"></div>
+    <div v-if="output" class="mt-4 border border-slate-300 rounded-md bg-slate-50">
+      <div class="px-3 py-2 bg-slate-800 text-white rounded-t-md font-medium">Rendered Preview</div>
+      <div class="p-3 text-slate-900" v-html="output"></div>
+    </div>
+
+    <div class="mt-4 flex flex-wrap items-center gap-3">
+      <button
+        @click="saveResult"
+        class="bg-violet-600 border-none px-3 py-2 cursor-pointer text-white rounded text-sm hover:bg-violet-700"
+      >
+        Save Result
+      </button>
+      <span v-if="saveStatus" class="text-sm text-slate-600">{{ saveStatus }}</span>
+    </div>
+
+    <div class="mt-4 rounded-md border border-slate-300 bg-slate-50 p-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-medium text-slate-800">Saved Results</h3>
+        <button
+          @click="loadHistory"
+          class="bg-slate-200 border-none px-3 py-1.5 cursor-pointer text-slate-800 rounded text-sm hover:bg-slate-300"
+        >
+          Refresh
+        </button>
+      </div>
+
+      <p v-if="!savedResults.length" class="mt-3 text-sm text-slate-500">
+        No saved markdown results yet.
+      </p>
+
+      <div v-else class="mt-3 space-y-3">
+        <div
+          v-for="item in savedResults"
+          :key="item.id"
+          class="rounded-md border border-slate-200 bg-white p-3"
+        >
+          <div class="text-xs text-slate-500 mb-2">{{ formatDate(item.createdAt) }}</div>
+          <pre class="max-h-32 overflow-auto whitespace-pre-wrap text-sm text-slate-800">{{ item.htmlOutput }}</pre>
+          <button
+            @click="applySaved(item)"
+            class="mt-2 bg-emerald-600 border-none px-3 py-1.5 cursor-pointer text-white rounded text-sm hover:bg-emerald-700"
+          >
+            Load
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { marked } from 'marked'
 
 marked.setOptions({
@@ -64,6 +118,24 @@ marked.setOptions({
 const input = ref('')
 const output = ref('')
 const copyStatus = ref('')
+const saveStatus = ref('')
+const savedResults = ref([])
+const router = useRouter()
+
+const styleRenderedHtml = (html) => {
+  return html
+    .replaceAll('<h1>', '<h1 style="font-size:2rem;line-height:1.2;font-weight:700;margin:0 0 0.75rem;">')
+    .replaceAll('<h2>', '<h2 style="font-size:1.5rem;line-height:1.25;font-weight:700;margin:1rem 0 0.6rem;">')
+    .replaceAll('<h3>', '<h3 style="font-size:1.25rem;font-weight:700;margin:0.9rem 0 0.5rem;">')
+    .replaceAll('<p>', '<p style="margin:0.6rem 0;">')
+    .replaceAll('<ul>', '<ul style="list-style:disc;padding-left:1.5rem;margin:0.7rem 0;">')
+    .replaceAll('<ol>', '<ol style="list-style:decimal;padding-left:1.5rem;margin:0.7rem 0;">')
+    .replaceAll('<li>', '<li style="margin:0.2rem 0;">')
+    .replaceAll('<table>', '<table style="width:100%;border-collapse:collapse;margin:0.8rem 0;font-size:0.95rem;">')
+    .replaceAll('<th>', '<th style="border:1px solid #cfd8e3;padding:8px 10px;text-align:left;background:#eef3f8;font-weight:700;">')
+    .replaceAll('<td>', '<td style="border:1px solid #cfd8e3;padding:8px 10px;text-align:left;">')
+    .replaceAll('<code>', '<code style="background:#eceff3;padding:2px 6px;border-radius:4px;">')
+}
 
 // Live Markdown -> HTML (frontend only)
 watch(
@@ -75,7 +147,8 @@ watch(
     }
 
     try {
-      output.value = await marked.parse(value)
+      const parsedHtml = await marked.parse(value)
+      output.value = styleRenderedHtml(parsedHtml)
     } catch {
       output.value = ''
     }
@@ -116,226 +189,79 @@ const copyMarkdown = async () => {
     copyStatus.value = ''
   }, 1500)
 }
+
+const getAuthUser = () => {
+  const value = localStorage.getItem('authUser')
+  return value && value.trim() ? value.trim() : null
+}
+
+const saveResult = async () => {
+  const authUser = getAuthUser()
+
+  if (!authUser) {
+    alert('Please login first to save results.')
+    router.push('/login')
+    return
+  }
+
+  if (!output.value.trim()) {
+    alert('No result to save. Enter markdown first.')
+    return
+  }
+
+  saveStatus.value = 'Saving...'
+
+  try {
+    const res = await fetch('http://localhost:5292/api/Markdown/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: authUser,
+        markdownInput: input.value,
+        htmlOutput: output.value
+      })
+    })
+
+    if (!res.ok) {
+      throw new Error('Save failed')
+    }
+
+    saveStatus.value = 'Saved successfully.'
+    await loadHistory()
+  } catch {
+    saveStatus.value = 'Save failed. Please ensure API is running.'
+  }
+}
+
+const loadHistory = async () => {
+  const authUser = getAuthUser()
+  if (!authUser) {
+    savedResults.value = []
+    return
+  }
+
+  try {
+    const res = await fetch(`http://localhost:5292/api/Markdown/history/${encodeURIComponent(authUser)}`)
+    if (!res.ok) {
+      throw new Error('Load failed')
+    }
+
+    savedResults.value = await res.json()
+  } catch {
+    savedResults.value = []
+  }
+}
+
+const applySaved = (item) => {
+  input.value = item.markdownInput || ''
+  output.value = item.htmlOutput || ''
+}
+
+const formatDate = (value) => {
+  return new Date(value).toLocaleString()
+}
+
+onMounted(() => {
+  loadHistory()
+})
 </script>
-
-<style scoped>
-.markdown-app {
-  width: 100%;
-  max-width: 1700px;
-  min-height: 80%;
-  margin: 0 auto;
-  padding: 20px;
-  background: #ffffff; /* Set background to white */
-  border-radius: 16px; /* optional, makes it look nicer */
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); /* optional */
-  align-items: center;
-  margin: auto;
-  font-family: 'Arial', sans-serif;
-}
-
-.header {
-  text-align: center;
-  margin-bottom: 20px;
-}
-.header h1 {
-  font-size: 2rem;
-  color: #333;
-}
-
-.editor-container {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
-}
-
-.editor-panel {
-  display: flex;
-  flex-direction: column;
-}
-
-.panel-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 8px 12px;
-  background: #2c3e50;
-  color: white;
-  font-weight: 500;
-  border-radius: 6px 6px 0 0;
-}
-
-.markdown-input {
-  flex: 1;
-  min-height: 400px;
-  padding: 12px;
-  border: 1px solid #ddd;
-  border-top: none;
-  border-radius: 0 0 6px 6px;
-  font-family: 'Consolas', monospace;
-  font-size: 14px;
-  resize: vertical;
-  color: black;
-}
-
-.output-area {
-  flex: 1;
-  min-height: 400px;
-  padding: 12px;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  background: #fafafa;
-  overflow-y: auto;
-}
-
-.html-content {
-  margin: 0;
-  white-space: pre-wrap;
-  word-wrap: break-word;
-  color: #1a1a1a;
-  font-family: 'Consolas', monospace;
-}
-
-.preview-content {
-  color: #1a1a1a;
-}
-
-.preview-wrapper {
-  margin-top: 16px;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  background: #fafafa;
-}
-
-.preview-header {
-  padding: 8px 12px;
-  background: #2c3e50;
-  color: #fff;
-  border-radius: 6px 6px 0 0;
-  font-weight: 500;
-}
-
-.preview-content {
-  padding: 12px;
-}
-
-.preview-content :deep(h1) {
-  font-size: 2rem;
-  line-height: 1.2;
-  font-weight: 700;
-  margin: 0 0 0.75rem;
-}
-
-.preview-content :deep(h2) {
-  font-size: 1.5rem;
-  line-height: 1.25;
-  font-weight: 700;
-  margin: 1rem 0 0.6rem;
-}
-
-.preview-content :deep(h3) {
-  font-size: 1.25rem;
-  font-weight: 700;
-  margin: 0.9rem 0 0.5rem;
-}
-
-.preview-content :deep(p) {
-  margin: 0.6rem 0;
-}
-
-.preview-content :deep(strong) {
-  font-weight: 700;
-}
-
-.preview-content :deep(ul),
-.preview-content :deep(ol) {
-  padding-left: 1.5rem;
-  margin: 0.7rem 0;
-}
-
-.preview-content :deep(ul) {
-  list-style: disc;
-}
-
-.preview-content :deep(ol) {
-  list-style: decimal;
-}
-
-.preview-content :deep(li) {
-  margin: 0.2rem 0;
-}
-
-.preview-content :deep(table) {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 0.8rem 0;
-  font-size: 0.95rem;
-}
-
-.preview-content :deep(th),
-.preview-content :deep(td) {
-  border: 1px solid #cfd8e3;
-  padding: 8px 10px;
-  text-align: left;
-}
-
-.preview-content :deep(th) {
-  background: #eef3f8;
-  font-weight: 700;
-}
-
-.preview-content :deep(code) {
-  background: #eceff3;
-  padding: 2px 6px;
-  border-radius: 4px;
-}
-
-.btn-clear,
-.btn-copy {
-  background: #ef4444;
-  border: none;
-  padding: 4px 8px;
-  cursor: pointer;
-  color: white;
-  border-radius: 4px;
-}
-
-.btn-copy {
-  background: #22c55e;
-}
-
-.copy-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.copy-status {
-  font-size: 12px;
-  color: #dfe9f3;
-}
-
-.placeholder {
-  color: #888;
-  font-style: italic;
-}
-
-.actions-bar {
-  display: flex;
-  justify-content: center;
-  margin-top: 14px;
-}
-
-.btn-action {
-  padding: 10px 20px;
-  background: #0e758f85;
-  border: 1px solid #bdc3c7;
-  border-radius: 12px;
-  cursor: pointer;
-  font-size: 14px;
-  color: black;
-}
-
-.btn-action:hover {
-  background: #07a0c0;
-}
-</style>

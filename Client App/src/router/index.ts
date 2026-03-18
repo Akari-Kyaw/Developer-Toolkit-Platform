@@ -4,30 +4,33 @@ import String from '../components/String/Stringify.vue'
 import Login from '../components/Auth/Login.vue'
 import Register from '../components/Auth/Register.vue'
 import Markdown from '../components/Markdown/Markdown.vue'
+import DifferentChecker from '@/components/Different-Checker/different-checker.vue'
 
 const routes = [
   {
     path: '/',
-    redirect: '/json-format',
-    meta: { requiresAuth: true }
+    redirect: '/json-format'
   },
   {
     path: '/json-format',
     name: 'JsonFormat',
-    component: Jsonformat,
-    meta: { requiresAuth: true }
+    component: Jsonformat
   },
   {
     path: '/stringify',
     name: 'Stringify',
-    component: String,
-    meta: { requiresAuth: true }
+    component: String
   },
   {
     path: '/markdown',
     name: 'Markdown',
-    component: Markdown,
-    meta: { requiresAuth: true }
+    component: Markdown
+  },
+  
+  {
+    path: '/different-checker',
+    name: 'Different Checker',
+    component: DifferentChecker
   },
   {
     path: '/login',

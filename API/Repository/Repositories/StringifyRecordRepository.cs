@@ -24,5 +24,13 @@ namespace API.Repositories
         {
             return await _context.StringifyRecords.ToListAsync();
         }
+
+        public async Task<IEnumerable<StringifyRecord>> GetByUsernameAsync(string username)
+        {
+            return await _context.StringifyRecords
+                .Where(x => x.Username == username)
+                .OrderByDescending(x => x.CreatedAt)
+                .ToListAsync();
+        }
     }
 }

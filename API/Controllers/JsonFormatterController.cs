@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using API.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace API.Controllers
 {
@@ -8,6 +10,13 @@ namespace API.Controllers
     [Route("api/[controller]")]
     public class JsonFormatterController : ControllerBase
     {
+        private readonly AppDbContext _context;
+
+        public JsonFormatterController(AppDbContext context)
+        {
+            _context = context;
+        }
+
         [HttpPost("format")]
         public IActionResult Format([FromBody] JsonRequest request)
         {
@@ -82,6 +91,50 @@ namespace API.Controllers
             }
         }
 
+        [HttpPost("save")]
+        public async Task<IActionResult> Save([FromBody] SaveJsonRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.Username))
+            {
+                return BadRequest(new { message = "Username is required" });
+            }
+
+            if (string.IsNullOrWhiteSpace(request.Output))
+            {
+                return BadRequest(new { message = "Output is required" });
+            }
+
+            var record = new JsonRecord
+            {
+                Username = request.Username.Trim(),
+                ToolType = "JsonFormatter",
+                Input = request.Input ?? string.Empty,
+                Output = request.Output,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.JsonRecords.Add(record);
+            await _context.SaveChangesAsync();
+
+            return Ok(record);
+        }
+
+        [HttpGet("history/{username}")]
+        public async Task<IActionResult> GetHistory(string username)
+        {
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                return BadRequest(new { message = "Username is required" });
+            }
+
+            var records = await _context.JsonRecords
+                .Where(x => x.Username == username)
+                .OrderByDescending(x => x.CreatedAt)
+                .ToListAsync();
+
+            return Ok(records);
+        }
+
         // Helper to count elements recursively
         private int CountElements(JsonElement element)
         {
@@ -115,5 +168,12 @@ namespace API.Controllers
         public string Json { get; set; } = "";
         public int IndentSize { get; set; } = 2; // currently not used; default System.Text.Json indent is 2
         public bool AllowTrailingCommas { get; set; } = false;
+    }
+
+    public class SaveJsonRequest
+    {
+        public string Username { get; set; } = string.Empty;
+        public string? Input { get; set; }
+        public string Output { get; set; } = string.Empty;
     }
 }

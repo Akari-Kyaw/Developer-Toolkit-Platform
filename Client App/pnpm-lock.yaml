@@ -20,6 +20,9 @@ importers:
       diff:
         specifier: ^8.0.3
         version: 8.0.3
+      jsonrepair:
+        specifier: ^3.13.3
+        version: 3.13.3
       marked:
         specifier: ^17.0.4
         version: 17.0.4
@@ -981,6 +984,10 @@ packages:
   json5@2.2.3:
     resolution: {integrity: sha512-XmOWe7eyHYH14cLdVPoyg+GOH3rYX++KpzrylJwSW98t3Nk+U8XOl8FWKOgwtzdb8lXGf6zYwDUzeHMWfxasyg==}
     engines: {node: '>=6'}
+    hasBin: true
+
+  jsonrepair@3.13.3:
+    resolution: {integrity: sha512-BTznj0owIt2CBAH/LTo7+1I5pMvl1e1033LRl/HUowlZmJOIhzC0zbX5bxMngLkfT4WnzPP26QnW5wMr2g9tsQ==}
     hasBin: true
 
   kolorist@1.8.0:
@@ -2128,6 +2135,8 @@ snapshots:
   json-parse-even-better-errors@4.0.0: {}
 
   json5@2.2.3: {}
+
+  jsonrepair@3.13.3: {}
 
   kolorist@1.8.0: {}
 

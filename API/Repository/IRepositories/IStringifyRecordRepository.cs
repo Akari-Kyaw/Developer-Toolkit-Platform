@@ -6,5 +6,6 @@ namespace API.Repositories
     {
         Task<StringifyRecord> AddAsync(StringifyRecord record);
         Task<IEnumerable<StringifyRecord>> GetAllAsync();
+        Task<IEnumerable<StringifyRecord>> GetByUsernameAsync(string username);
     }
 }

@@ -62,10 +62,10 @@
 
     <div class="mt-4 flex flex-wrap items-center gap-3">
       <button
-        @click="saveResult"
+        @click="handleSaveClick"
         class="bg-violet-600 border-none px-3 py-2 cursor-pointer text-white rounded text-sm hover:bg-violet-700"
       >
-        Save Result
+        {{ isLoggedIn ? 'Save Result' : 'Login to Save' }}
       </button>
       <span v-if="saveStatus" class="text-sm text-slate-600">{{ saveStatus }}</span>
     </div>
@@ -73,16 +73,16 @@
     <div class="mt-4 rounded-md border border-slate-300 bg-slate-50 p-3">
       <div class="flex items-center justify-between">
         <h3 class="font-medium text-slate-800">Saved Results</h3>
-        <button
+        <!-- <button
           @click="loadHistory"
           class="bg-slate-200 border-none px-3 py-1.5 cursor-pointer text-slate-800 rounded text-sm hover:bg-slate-300"
         >
           Refresh
-        </button>
+        </button> -->
       </div>
 
       <p v-if="!savedResults.length" class="mt-3 text-sm text-slate-500">
-        No saved markdown results yet.
+        {{ isLoggedIn ? 'No saved markdown results yet.' : 'Login to view your saved markdown results.' }}
       </p>
 
       <div v-else class="mt-3 space-y-3">
@@ -93,12 +93,12 @@
         >
           <div class="text-xs text-slate-500 mb-2">{{ formatDate(item.createdAt) }}</div>
           <pre class="max-h-32 overflow-auto whitespace-pre-wrap text-sm text-slate-800">{{ item.htmlOutput }}</pre>
-          <button
+          <!-- <button
             @click="applySaved(item)"
             class="mt-2 bg-emerald-600 border-none px-3 py-1.5 cursor-pointer text-white rounded text-sm hover:bg-emerald-700"
           >
             Load
-          </button>
+          </button> -->
         </div>
       </div>
     </div>
@@ -120,6 +120,7 @@ const output = ref('')
 const copyStatus = ref('')
 const saveStatus = ref('')
 const savedResults = ref([])
+const isLoggedIn = ref(false)
 const router = useRouter()
 
 const styleRenderedHtml = (html) => {
@@ -195,6 +196,20 @@ const getAuthUser = () => {
   return value && value.trim() ? value.trim() : null
 }
 
+const syncAuthState = () => {
+  isLoggedIn.value = !!getAuthUser()
+}
+
+const handleSaveClick = () => {
+  if (!isLoggedIn.value) {
+    saveStatus.value = 'Please login to save results.'
+    router.push('/login')
+    return
+  }
+
+  saveResult()
+}
+
 const saveResult = async () => {
   const authUser = getAuthUser()
 
@@ -262,6 +277,7 @@ const formatDate = (value) => {
 }
 
 onMounted(() => {
+  syncAuthState()
   loadHistory()
 })
 </script>

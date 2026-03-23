@@ -275,6 +275,7 @@ function chooseLine(index: number, source: "A" | "B") {
     row.a = row.b;
     row.selected = "B";
   }
+  row.isDifferent = false;
 
   updateMergedResult();
   syncInputsFromRows();
@@ -287,6 +288,7 @@ function mergeFromA() {
       ? {
           ...row,
           b: row.a,
+          isDifferent: false,
           selected: "A",
         }
       : row,
@@ -301,6 +303,7 @@ function mergeFromB() {
       ? {
           ...row,
           a: row.b,
+          isDifferent: false,
           selected: "B",
         }
       : row,

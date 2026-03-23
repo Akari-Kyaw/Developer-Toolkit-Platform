@@ -2,7 +2,7 @@
   <div class="w-full max-w-420 min-h-[50%] mx-auto p-5 bg-white rounded-2xl shadow-sm font-sans items-center">
 
     <div class="text-center mb-5">
-      <h1 class="text-3xl text-slate-800 font-semibold">JSON to String Converter</h1>
+      <h1 class="text-3xl text-slate-800 font-semibold">Text/JSON to String Converter</h1>
     </div>
 
     <div class="flex flex-col gap-5 md:flex-row mt-5">
@@ -10,7 +10,7 @@
       <!-- Input -->
       <div class="flex-1 bg-white rounded-lg border border-slate-300 overflow-hidden">
         <div class="flex items-center justify-between bg-slate-800 text-white p-2.5">
-          <span>Input (JSON)</span>
+          <span>Input (Text or JSON)</span>
           <button
             @click="clearAll"
             class="rounded bg-slate-700 px-3 py-1 text-sm transition hover:bg-slate-600"
@@ -21,7 +21,7 @@
 
         <textarea
           v-model="input"
-          placeholder='Paste JSON here...'
+          placeholder='Paste text or JSON here...'
           class="h-75 w-full resize-y border-none p-2.5 font-mono text-black outline-none"
         ></textarea>
       </div>
@@ -29,7 +29,7 @@
       <!-- Output -->
       <div class="flex-1 bg-white rounded-lg border border-slate-300 overflow-hidden">
         <div class="flex items-center justify-between bg-slate-800 text-white p-2.5">
-          <span>Output (String)</span>
+          <span>Output (Escaped String)</span>
           <button
             v-if="output"
             @click="copyJson"
@@ -111,7 +111,7 @@ const isLoggedIn = ref(false)
 const savedResults = ref([])
 const router = useRouter()
 
-// Convert JSON -> escaped JSON string, e.g. {"name":"Laptop"}
+// Convert either JSON or plain text to an escaped string.
 const output = computed(() => {
   if (!input.value.trim()) {
     error.value = ''
@@ -121,13 +121,13 @@ const output = computed(() => {
   try {
     const parsed = JSON.parse(input.value)
     const json = JSON.stringify(parsed)
-    const escaped = `"${json.replace(/"/g, '\\"')}"`
+    const escaped = JSON.stringify(json)
 
     error.value = ''
     return escaped
   } catch {
-    error.value = 'Invalid JSON'
-    return ''
+    error.value = ''
+    return JSON.stringify(input.value)
   }
 })
 
@@ -172,7 +172,7 @@ const saveResult = async () => {
   }
 
   if (!output.value.trim()) {
-    saveStatus.value = 'No result to save. Enter valid JSON first.'
+    saveStatus.value = 'No result to save. Enter text or JSON first.'
     return
   }
 

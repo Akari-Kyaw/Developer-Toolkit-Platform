@@ -33,7 +33,7 @@
             class="border-b border-slate-200 pb-1.5"
           >
             <div
-              class="rounded px-2 py-1 text-sm font-mono"
+              class="rounded px-2 py-1 text-sm font-mono whitespace-pre-wrap"
               :class="
                 row.isDifferent
                   ? row.selected === 'A'
@@ -42,7 +42,7 @@
                   : 'bg-slate-100 text-slate-700'
               "
             >
-              {{ row.index + 1 }}. {{ row.a || "(empty line)" }}
+              {{ row.index + 1 }}. {{ displayLineValue(row.a) }}
             </div>
             <button
               v-if="row.isDifferent"
@@ -81,7 +81,7 @@
             class="border-b border-slate-200 pb-1.5"
           >
             <div
-              class="rounded px-2 py-1 text-sm font-mono"
+              class="rounded px-2 py-1 text-sm font-mono whitespace-pre-wrap"
               :class="
                 row.isDifferent
                   ? row.selected === 'B'
@@ -90,7 +90,7 @@
                   : 'bg-slate-100 text-slate-700'
               "
             >
-              {{ row.index + 1 }}. {{ row.b || "(empty line)" }}
+              {{ row.index + 1 }}. {{ displayLineValue(row.b) }}
             </div>
             <button
               v-if="row.isDifferent"
@@ -197,13 +197,13 @@ const isLoggedIn = ref(false);
 
 type MergeRow = {
   index: number;
-  a: string;
-  b: string;
+  a: string | null;
+  b: string | null;
   isDifferent: boolean;
   selected: "A" | "B" | "same";
 };
 const hasInput = computed(() => {
-  return inputA.value.trim() !== "" || inputB.value.trim() !== "";
+  return inputA.value !== "" || inputB.value !== "";
 });
 const mergeRows = ref<MergeRow[]>([]);
 
@@ -230,38 +230,124 @@ function onInputChanged() {
 }
 
 function buildMergeRows() {
-  const aLines = inputA.value.replace(/\r\n/g, "\n").split("\n");
-  const bLines = inputB.value.replace(/\r\n/g, "\n").split("\n");
-  const maxLines = Math.max(aLines.length, bLines.length);
+  const toLines = (value: string): string[] => {
+    const normalized = value.replace(/\r\n/g, "\n");
+    return normalized === "" ? [] : normalized.split("\n");
+  };
 
-  mergeRows.value = Array.from({ length: maxLines }, (_, i) => {
-    const a = aLines[i] ?? "";
-    const b = bLines[i] ?? "";
-    const isDifferent = a !== b;
+  const aLines = toLines(inputA.value);
+  const bLines = toLines(inputB.value);
 
-    return {
-      index: i,
-      a,
-      b,
-      isDifferent,
-      selected: isDifferent ? "B" : "same",
-    };
-  });
+  const m = aLines.length;
+  const n = bLines.length;
+  const lcs = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+
+  for (let i = m - 1; i >= 0; i--) {
+    for (let j = n - 1; j >= 0; j--) {
+      if (aLines[i] === bLines[j]) {
+        lcs[i][j] = lcs[i + 1][j + 1] + 1;
+      } else {
+        lcs[i][j] = Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+      }
+    }
+  }
+
+  const rows: Omit<MergeRow, "index">[] = [];
+  let i = 0;
+  let j = 0;
+
+  while (i < m && j < n) {
+    if (aLines[i] === bLines[j]) {
+      rows.push({
+        a: aLines[i],
+        b: bLines[j],
+        isDifferent: false,
+        selected: "same",
+      });
+      i++;
+      j++;
+      continue;
+    }
+
+    if (lcs[i + 1][j] >= lcs[i][j + 1]) {
+      rows.push({
+        a: aLines[i],
+        b: null,
+        isDifferent: true,
+        selected: "A",
+      });
+      i++;
+    } else {
+      rows.push({
+        a: null,
+        b: bLines[j],
+        isDifferent: true,
+        selected: "B",
+      });
+      j++;
+    }
+  }
+
+  while (i < m) {
+    rows.push({
+      a: aLines[i],
+      b: null,
+      isDifferent: true,
+      selected: "A",
+    });
+    i++;
+  }
+
+  while (j < n) {
+    rows.push({
+      a: null,
+      b: bLines[j],
+      isDifferent: true,
+      selected: "B",
+    });
+    j++;
+  }
+
+  mergeRows.value = rows.map((row, index) => ({
+    index,
+    ...row,
+  }));
 }
 
 function updateMergedResult() {
   result.value = mergeRows.value
     .map((row) => {
-      if (row.selected === "A") return row.a;
-      if (row.selected === "B") return row.b;
-      return row.a;
+      if (row.selected === "A") return row.a ?? "";
+      if (row.selected === "B") return row.b ?? "";
+      return row.a ?? row.b ?? "";
     })
     .join("\n");
 }
 
 function syncInputsFromRows() {
-  inputA.value = mergeRows.value.map((row) => row.a).join("\n");
-  inputB.value = mergeRows.value.map((row) => row.b).join("\n");
+  inputA.value = mergeRows.value
+    .filter((row) => row.a !== null)
+    .map((row) => row.a ?? "")
+    .join("\n");
+  inputB.value = mergeRows.value
+    .filter((row) => row.b !== null)
+    .map((row) => row.b ?? "")
+    .join("\n");
+}
+
+function normalizeRows() {
+  mergeRows.value = mergeRows.value
+    .filter((row) => !(row.a === null && row.b === null))
+    .map((row, index) => ({
+      ...row,
+      index,
+      isDifferent: row.a !== row.b,
+      selected: row.a === row.b ? "same" : row.selected,
+    }));
+}
+
+function displayLineValue(value: string | null): string {
+  return value === null ? " " : value;
 }
 
 function chooseLine(index: number, source: "A" | "B") {
@@ -275,7 +361,9 @@ function chooseLine(index: number, source: "A" | "B") {
     row.a = row.b;
     row.selected = "B";
   }
-  row.isDifferent = false;
+  row.isDifferent = row.a !== row.b;
+
+  normalizeRows();
 
   updateMergedResult();
   syncInputsFromRows();
@@ -293,6 +381,7 @@ function mergeFromA() {
         }
       : row,
   );
+  normalizeRows();
   updateMergedResult();
   syncInputsFromRows();
 }
@@ -308,6 +397,7 @@ function mergeFromB() {
         }
       : row,
   );
+  normalizeRows();
   updateMergedResult();
   syncInputsFromRows();
 }
@@ -347,7 +437,7 @@ async function saveResult() {
     return;
   }
 
-  if (!result.value.trim()) {
+  if (result.value === "") {
     alert("No result to save. Compare or merge first.");
     return;
   }

@@ -7,14 +7,36 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Dependencies
 node_modules
+
+# OS
 .DS_Store
+
+# Build outputs
 dist
 dist-ssr
+build/
+out/
 coverage
+
+# Env files
+.env
+.env.*
+*.gz
+
+# Local configs
 *.local
 
-# Editor directories and files
+# .NET / backend
+*.gz
+bin/
+obj/
+*.dll
+*.exe
+*.pdb
+
+# Editor
 .vscode/*
 !.vscode/extensions.json
 .idea
@@ -24,9 +46,12 @@ coverage
 *.sln
 *.sw?
 
+# TypeScript
 *.tsbuildinfo
 
+# Cache
 .eslintcache
+.vite
 
 # Cypress
 /cypress/videos/
@@ -35,5 +60,5 @@ coverage
 # Vitest
 __screenshots__/
 
-# Vite
+# Vite temp
 *.timestamp-*-*.mjs

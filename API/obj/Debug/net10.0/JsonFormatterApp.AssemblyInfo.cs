@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("JsonFormatterApp")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+fca890c3d6de997a30d4df14803e1c91fb4fc101")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+771b52f9827d2676fa41dc6f55d05f29f5e7a9dd")]
 [assembly: System.Reflection.AssemblyProductAttribute("JsonFormatterApp")]
 [assembly: System.Reflection.AssemblyTitleAttribute("JsonFormatterApp")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

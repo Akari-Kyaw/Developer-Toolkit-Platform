@@ -27,34 +27,54 @@
           @input="onInputChanged"
         ></textarea>
         <div v-else class="h-75 overflow-auto p-2.5 space-y-1.5">
-          <div
+          <template
             v-for="row in mergeRows"
             :key="`inline-A-${row.index}`"
-            class="border-b border-slate-200 pb-1.5"
           >
             <div
-              class="rounded px-2 py-1 text-sm font-mono whitespace-pre-wrap"
-              :class="
-                row.isDifferent
-                  ? row.selected === 'A'
-                    ? 'bg-emerald-100 text-slate-900'
-                    : 'bg-red-100 text-slate-900'
-                  : 'bg-slate-100 text-slate-700'
-              "
-            >
-              {{ row.index + 1 }}.
-              <span
-                v-html="getLineDiffHtml(row.a, row.b, row.isDifferent)"
-              ></span>
-            </div>
+              v-if="row.b === '' && !row.bPadded"
+              class="ghost-line rounded px-2 py-1 text-sm font-mono border-b border-slate-200 pb-1.5 min-h-[2rem]"
+            ></div>
             <button
-              v-if="row.isDifferent"
+              v-if="row.b === '' && !row.bPadded && row.isDifferent"
               @click="chooseLine(row.index, 'A')"
               class="mt-1 px-3 py-1.5 text-xs rounded bg-teal-600 text-white hover:bg-teal-700"
             >
               Merge change >
             </button>
-          </div>
+            <div :class="row.b === '' && !row.bPadded ? 'mt-2 border-b border-slate-200 pb-1.5' : 'border-b border-slate-200 pb-1.5'">
+              <div
+                class="rounded px-2 py-1 text-sm font-mono whitespace-pre-wrap"
+                :class="[
+                  row.aPadded ? 'ghost-line' : '',
+                  row.isDifferent
+                    ? row.selected === 'A'
+                      ? 'bg-emerald-100 text-slate-900'
+                      : 'bg-red-100 text-slate-900'
+                    : 'bg-slate-100 text-slate-700',
+                ]"
+              >
+                {{ row.index+1 }}.
+                <span
+                  v-html="
+                    getLineDiffHtml(
+                      row.a,
+                      row.b,
+                      row.isDifferent,
+                      'bg-red-500/50',
+                    )
+                  "
+                ></span>
+              </div>
+              <button
+                v-if="row.isDifferent"
+                @click="chooseLine(row.index, 'A')"
+                class="mt-1 px-3 py-1.5 text-xs rounded bg-teal-600 text-white hover:bg-teal-700"
+              >
+                Merge change >
+              </button>
+            </div>
+          </template>
         </div>
       </div>
 
@@ -78,34 +98,54 @@
           @input="onInputChanged"
         ></textarea>
         <div v-else class="h-75 overflow-auto p-2.5 space-y-1.5">
-          <div
+          <template
             v-for="row in mergeRows"
             :key="`inline-B-${row.index}`"
-            class="border-b border-slate-200 pb-1.5"
           >
             <div
-              class="rounded px-2 py-1 text-sm font-mono whitespace-pre-wrap"
-              :class="
-                row.isDifferent
-                  ? row.selected === 'B'
-                    ? 'bg-emerald-100 text-slate-900'
-                    : 'bg-green-100 text-slate-900'
-                  : 'bg-slate-100 text-slate-700'
-              "
-            >
-              {{ row.index + 1 }}.
-              <span
-                v-html="getLineDiffHtml(row.b, row.a, row.isDifferent)"
-              ></span>
-            </div>
+              v-if="row.a === '' && !row.aPadded"
+              class="ghost-line rounded px-2 py-1 text-sm font-mono border-b border-slate-200 pb-1.5 "
+            ></div>
             <button
-              v-if="row.isDifferent"
+              v-if="row.a === '' && !row.aPadded && row.isDifferent"
               @click="chooseLine(row.index, 'B')"
               class="mt-1 px-3 py-1.5 text-xs rounded bg-teal-600 text-white hover:bg-teal-700"
             >
-              < Merge change
+              &lt; Merge change
             </button>
-          </div>
+            <div :class="row.a === '' && !row.aPadded ? 'mt-2 border-b border-slate-200 pb-1.5' : 'border-b border-slate-200 pb-1.5'">
+              <div
+                class="rounded px-2 py-1 text-sm font-mono whitespace-pre-wrap"
+                :class="[
+                  row.bPadded ? 'ghost-line' : '',
+                  row.isDifferent
+                    ? row.selected === 'B'
+                      ? 'bg-emerald-100 text-slate-900'
+                      : 'bg-green-100 text-slate-900'
+                    : 'bg-slate-100 text-slate-700',
+                ]"
+              >
+                {{ row.index + 1 }}.
+                <span
+                  v-html="
+                    getLineDiffHtml(
+                      row.b,
+                      row.a,
+                      row.isDifferent,
+                      'bg-green-500/50',
+                    )
+                  "
+                ></span>
+              </div>
+              <button
+                v-if="row.isDifferent"
+                @click="chooseLine(row.index, 'B')"
+                class="mt-1 px-3 py-1.5 text-xs rounded bg-teal-600 text-white hover:bg-teal-700"
+              >
+                < Merge change
+              </button>
+            </div>
+          </template>
         </div>
       </div>
     </div>
@@ -137,14 +177,31 @@
       {{ saveStatus }}
     </p>
 
-    <div>
-      <h3 class="font-semibold mb-2 mt-5">Merged Result</h3>
-      <textarea
-        :value="result"
-        readonly
-        placeholder="Merged output will appear here"
-        class="w-full h-38 font-mono border-2 border-slate-300 rounded p-2.5 text-slate-900 placeholder:text-slate-500"
-      ></textarea>
+    <div v-if="mergeRows.length" class="mt-6">
+      <h3 class="font-semibold mb-2">Merged Result</h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="rounded-lg border border-slate-300 overflow-hidden">
+          <div class="flex items-center bg-slate-800 text-white p-2.5">
+            <span class="font-medium">Result A</span>
+          </div>
+          <textarea
+            :value="resultA"
+            readonly
+            class="h-75 w-full resize-y border-none p-2.5 font-mono text-slate-900 outline-none"
+          ></textarea>
+        </div>
+
+        <div class="rounded-lg border border-slate-300 overflow-hidden">
+          <div class="flex items-center bg-slate-800 text-white p-2.5">
+            <span class="font-medium">Result B</span>
+          </div>
+          <textarea
+            :value="resultB"
+            readonly
+            class="h-75 w-full resize-y border-none p-2.5 font-mono text-slate-900 outline-none"
+          ></textarea>
+        </div>
+      </div>
     </div>
 
     <div class="mt-6">
@@ -195,10 +252,16 @@ const result = ref("");
 const saveStatus = ref("");
 const isLoggedIn = ref(false);
 
+const resultA = computed(() => mergeRows.value.map((row) => row.a).join("\n"));
+
+const resultB = computed(() => mergeRows.value.map((row) => row.b).join("\n"));
+
 type MergeRow = {
   index: number;
   a: string;
   b: string;
+  aPadded: boolean;
+  bPadded: boolean;
   isDifferent: boolean;
   selected: "A" | "B" | "same";
 };
@@ -235,6 +298,8 @@ function buildMergeRows() {
   const maxLines = Math.max(aLines.length, bLines.length);
 
   mergeRows.value = Array.from({ length: maxLines }, (_, i) => {
+    const aPadded = i >= aLines.length;
+    const bPadded = i >= bLines.length;
     const a = aLines[i] ?? "";
     const b = bLines[i] ?? "";
     const isDifferent = a !== b;
@@ -243,10 +308,12 @@ function buildMergeRows() {
       index: i,
       a,
       b,
+      aPadded,
+      bPadded,
       isDifferent,
       selected: isDifferent ? "B" : "same",
     };
-  });
+  })
 }
 
 function updateMergedResult() {
@@ -257,6 +324,7 @@ function updateMergedResult() {
       return row.a;
     })
     .join("\n");
+  // resultA and resultB are computed — they update automatically
 }
 
 function syncInputsFromRows() {
@@ -344,6 +412,7 @@ function getLineDiffHtml(
   value: string,
   otherValue: string,
   isDifferent: boolean,
+  highlightClass: string,
 ): string {
   const safeValue = displayLineValue(value);
   if (!isDifferent) {
@@ -362,7 +431,7 @@ function getLineDiffHtml(
     .map((token, index) => {
       const escaped = escapeHtml(token);
       return changedIndexes.has(index)
-        ? `<span class=\"rounded bg-red-500/50 px-0.5\">${escaped}</span>`
+        ? `<span class=\"rounded ${highlightClass} px-0.5\">${escaped}</span>`
         : escaped;
     })
     .join("");
@@ -538,3 +607,16 @@ onMounted(() => {
   loadHistory();
 });
 </script>
+
+<style scoped>
+.ghost-line {
+  background: repeating-linear-gradient(
+    135deg,
+    #f3f4f6 0px,
+    #f3f4f6 8px,
+    #e5e7eb 8px,
+    #e5e7eb 16px
+  );
+  color: #94a3b8;
+}
+</style>
